@@ -44,7 +44,7 @@ chk(Object.values(JSON.parse(H.store['diferencias.p.Ana.stars'])).every(s => s =
 { H.play(245); const d = g().st.diffs[0], [x, y] = px(1, d.cx, d.cy); chk(Math.abs(x - px(0, d.cx, d.cy)[0]) > 1 || Math.abs(d.cx - 80) < 1, 'el reflejo cambia de lado'); tapPx(x, y); chk(g().st.diffs[0].found, 'tocar en el espejo') }
 // pista: señala una y gasta una (pulsar otra vez con la pista a la vista no gasta); luego tocarla
 { H.play(20); const h = g().hintsLeft; H.click('bAction'); H.click('bAction'); chk(g().hintsLeft === h - 1, 'pista gasta una'); find(0); chk(g().found === 1, 'tocar la pista')
-  g().st.diffs.forEach((d, i) => { if (!d.found && !H.ended()) find(i) }); chk(H.ended() && !/Perfecto/.test(H.endTitle()), 'con pista no hay tres estrellas: ' + H.endTitle()) }
+  g().st.diffs.forEach((d, i) => { if (!d.found && !H.ended()) find(i) }); chk(H.ended() && !/Perfecto|Impecable|De diez|Bordado|Fantástico/.test(H.endTitle()), 'con pista no hay tres estrellas: ' + H.endTitle()) }
 // la cruz de un fallo se pinta una vez y no vuelve al pedir pista (antes la pista repintaba la cruz guardada)
 { H.store['diferencias.p.Ana.mode'] = '"medio"'; H.play(22); const s = g().st;
   const p = [[3, 3], [157, 3], [3, 107], [157, 107], [80, 3]].find(([x, y]) => s.diffs.every(q => Math.hypot(q.cx - x, q.cy - y) > q.r));
@@ -53,7 +53,7 @@ chk(Object.values(JSON.parse(H.store['diferencias.p.Ana.stars'])).every(s => s =
 // perder por vidas (Difícil: 3) tocando donde no hay nada
 { H.store['diferencias.p.Ana.mode'] = '"dificil"'; H.play(25); const s = g().st, spot = [];
   for (let x = 3; x < 157 && spot.length < 5; x += 7) for (let y = 3; y < 107 && spot.length < 5; y += 7) if (s.diffs.every(q => Math.hypot(q.cx - x, q.cy - y) > q.r + 1)) spot.push([x, y]);
-  spot.slice(0, 3).forEach(p => tapPx(...px(0, ...p))); chk(H.endTitle() === '¡Ups! Sin vidas', 'perder por vidas: ' + H.endTitle()) }
+  spot.slice(0, 3).forEach(p => tapPx(...px(0, ...p))); chk(/Sin vidas/.test(H.endTitle()), 'perder por vidas: ' + H.endTitle()) }
 // Fácil: un fallo quita segundos, sin vidas; y se pierde por tiempo
 { H.store['diferencias.p.Ana.mode'] = '"facil"'; H.play(26); const s0 = g().secs, s = g().st;
   const p = [[3, 3], [157, 3], [3, 107], [157, 107]].find(([x, y]) => s.diffs.every(q => Math.hypot(q.cx - x, q.cy - y) > q.r));
