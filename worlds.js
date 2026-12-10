@@ -1,4 +1,4 @@
-// Historia de Las Siete Diferencias: 10 mundos y un final sin fin. Una sola lista para que nada se desalinee.
+// Historia de Ojo de Lince: 10 mundos y un final sin fin. Una sola lista para que nada se desalinee.
 // news = la regla nueva del mundo (existe en engine.js: MECH_AT / levelSpec), tip = cómo se juega esa regla.
 const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const W_GLASS = c => `<circle cx="-3" cy="-3" r="9" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M4 4l8 8" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
@@ -54,7 +54,7 @@ const WORLD_DATA = [
     intro: 'Desde el faro todo se ve de cerca, con catalejo: los dibujos son más grandes que la pantalla. Arrastra con el dedo para recorrerlos; los dos se mueven a la vez.',
     mid: 'El farero te presta su catalejo: «Por aquí pasó un bicho verde muy rápido. Iba hacia la feria».',
     outro: 'Desde lo alto ves luces y música: ha llegado la feria a Villacopia.',
-    tip: 'Arrastra el dibujo para ver el resto. Un toque quieto es una respuesta.',
+    tip: 'Arrastra el dibujo para ver el resto. Para responder, toca sin arrastrar.',
     scene: () => `<path d="M0 120 Q200 100 400 125 V160 H0Z" fill="color-mix(in srgb, var(--t1) 60%, #5c7cfa)"/><g transform="translate(300 20)"><path d="M-14 100 L-8 10 H8 L14 100z" fill="#fff"/><rect x="-10" y="30" width="20" height="10" fill="#FF6B6B"/><rect x="-10" y="60" width="20" height="10" fill="#FF6B6B"/><rect x="-10" y="0" width="20" height="12" fill="#FFD43B"/><path d="M-12 0 L0 -12 L12 0z" fill="#FF6B6B"/></g>`,
     decos: [W_GLASS('var(--t2)'), `<rect x="-14" y="-4" width="22" height="8" rx="3" fill="#8A5530"/><rect x="6" y="-5" width="8" height="10" rx="2" fill="#5A3925"/>`, W_STAR('#FFD43B'), W_FRAME('var(--t2)')],
     landmark: ['El faro', `<path d="M-8 18 L-5 -14 H5 L8 18z" fill="#fff" stroke="#4C6EF5" stroke-width="1.5"/><rect x="-5" y="-4" width="10" height="5" fill="#FF6B6B"/><rect x="-6" y="-20" width="12" height="7" fill="#FFD43B"/>`] },

@@ -1,4 +1,4 @@
-/* Las Siete Diferencias: dos dibujos con marco, objetos con trazo de lápiz, marcas de acierto, pista, fallo y linterna */
+/* Ojo de Lince: dos dibujos con marco, objetos con trazo de lápiz, marcas de acierto, pista, fallo y linterna */
 #pair { --ring: #FF3D7F; --hint: #FFB000; --ol: #5A3925; --dimo: 0; cursor: pointer; user-select: none; -webkit-user-select: none }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #pair { --dimo: .14 } }
 :root[data-theme="dark"] #pair { --dimo: .14 }
@@ -39,4 +39,4 @@
 @keyframes pulse { from { opacity: .45 } to { opacity: 1 } }
 @keyframes fade { 0%, 50% { opacity: 1 } 100% { opacity: 0 } }
 .lamp { pointer-events: none }
-@media (prefers-reduced-motion: reduce) { .found.new circle, .hint circle, .miss { animation: none } }
+@media (prefers-reduced-motion: reduce) { .found.new circle, .hint circle { animation: none } }

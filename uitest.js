@@ -45,6 +45,11 @@ chk(Object.values(JSON.parse(H.store['diferencias.p.Ana.stars'])).every(s => s =
 // pista: señala una y gasta una (pulsar otra vez con la pista a la vista no gasta); luego tocarla
 { H.play(20); const h = g().hintsLeft; H.click('bAction'); H.click('bAction'); chk(g().hintsLeft === h - 1, 'pista gasta una'); find(0); chk(g().found === 1, 'tocar la pista')
   g().st.diffs.forEach((d, i) => { if (!d.found && !H.ended()) find(i) }); chk(H.ended() && !/Perfecto/.test(H.endTitle()), 'con pista no hay tres estrellas: ' + H.endTitle()) }
+// la cruz de un fallo se pinta una vez y no vuelve al pedir pista (antes la pista repintaba la cruz guardada)
+{ H.store['diferencias.p.Ana.mode'] = '"medio"'; H.play(22); const s = g().st;
+  const p = [[3, 3], [157, 3], [3, 107], [157, 107], [80, 3]].find(([x, y]) => s.diffs.every(q => Math.hypot(q.cx - x, q.cy - y) > q.r));
+  tapPx(...px(0, ...p)); chk(/class="miss"/.test(g().lastMarks), 'fallo pinta la cruz');
+  H.click('bAction'); chk(/class="hint"/.test(g().lastMarks) && !/class="miss"/.test(g().lastMarks), 'la pista no repinta la cruz') }
 // perder por vidas (Difícil: 3) tocando donde no hay nada
 { H.store['diferencias.p.Ana.mode'] = '"dificil"'; H.play(25); const s = g().st, spot = [];
   for (let x = 3; x < 157 && spot.length < 5; x += 7) for (let y = 3; y < 107 && spot.length < 5; y += 7) if (s.diffs.every(q => Math.hypot(q.cx - x, q.cy - y) > q.r + 1)) spot.push([x, y]);
@@ -59,5 +64,5 @@ chk(Object.values(JSON.parse(H.store['diferencias.p.Ana.stars'])).every(s => s =
 // reto diario y medallas
 { const t = win(10, true); chk(t, 'diario'); chk(JSON.parse(H.store['diferencias.p.Ana.days']).length === 1, 'racha diaria') }
 chk(JSON.parse(H.store['diferencias.p.Ana.medals']).includes('first'), 'medallas');
-chk(!Object.keys(H.store).some(k => !k.startsWith('diferencias.')), 'no toca otros juegos');
+chk(!Object.keys(H.store).some(k => !(k.startsWith('diferencias.') || k === 'juegos.current')), 'no toca otros juegos');
 console.log(`fallos: ${fails}`); process.exit(fails ? 1 : 0);

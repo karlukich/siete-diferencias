@@ -45,7 +45,12 @@ for (const mode of ['facil', 'medio', 'dificil'])
     check(st, `${mode} ${l}`);
   }
 // reto diario: la semilla cambia cada día (AAAAMMDD)
-for (let k = 0; k < 300; k++) { const day = 20260101 + Math.floor(k / 28) * 100 + k % 28, st = E.makeLevel(140, 'medio', day); check(st, `diario ${day}`) }
+for (let k = 0; k < 300; k++) { const day = 20260101 + Math.floor(k / 28) * 100 + k % 28, st = E.makeLevel(140, 'medio', day, true); check(st, `diario ${day}`) }
+// el diario cambia de escena cada día (también al cambiar de mes) y cada escena tiene su fondo en game.js
+{ const th = [20261229, 20261230, 20261231, 20270101, 20270102, 20270103, 20270104, 20270105].map(d => E.makeLevel(140, 'medio', d, true).theme); if (new Set(th).size !== E.THEMES.length) bad('diario repite escena: ' + th) }
+{ const src = require('fs').readFileSync(__dirname + '/game.js', 'utf8'); E.THEMES.filter(t => t.id !== 'dormitorio').forEach(t => { if (!src.includes(`case '${t.id}'`)) bad('escena sin fondo ' + t.id) }) }
+// en ninguna escena se repite la escena del nivel anterior
+for (const m of ['facil', 'medio', 'dificil']) for (let l = 2; l <= 330; l++) if (E.levelSpec(l, m).theme === E.levelSpec(l - 1, m).theme) bad(`misma escena seguida ${m} ${l}`)
 // la regla de cada mundo existe de verdad en sus niveles
 const L = (l, m = 'facil') => E.makeLevel(l, m, l * 7919), ts = st => st.diffs.map(d => d.t);
 for (let l = 1; l <= 30; l++) if (ts(L(l)).some(t => !['gone', 'color', 'size'].includes(t))) bad('mundo 1 solo básico');

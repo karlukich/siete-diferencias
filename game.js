@@ -1,4 +1,4 @@
-// Las Siete Diferencias: los dos dibujos, toques, marcas, linterna, zoom y reloj. Las reglas están en engine.js; el armazón (shell.js) pone el resto.
+// Ojo de Lince: los dos dibujos, toques, marcas, linterna, zoom y reloj. Las reglas están en engine.js; el armazón (shell.js) pone el resto.
 const GAME = (() => {
 let st, svgEl, L, pan = [0, 0], lamp = [0, 0], drag = null, found = 0, misses = 0, hintsLeft = 0, hintsUsed = 0, lives = 0, secs = 0, timer = 0, hinted = -1, missAt = null;
 let panEls = [], lampEls = [], markEls = [], ring = ['#FF3D7F', '#FFD43B'];
@@ -97,6 +97,15 @@ function backdrop(th, RW, RH) {
       `<path class="sand ns" d="M0 ${Y(.56)}Q${X(.5)} ${Y(.52)} ${RW} ${Y(.57)}V${RH}H0z"/>` + rep(24, i => `<circle class="dot ns" cx="${X((i * 41 % 100) / 100)}" cy="${Y(.62 + (i * 29 % 36) / 100)}" r=".5"/>`);
     case 'mercado': return wallFloor(.78, 'wl', 'fl2') + rep(2, j => { const x = j ? .52 : .02;
       return R('wdd', x + .01, .05, .015, .72) + R('wdd', x + .43, .05, .015, .72) + rep(6, i => R(i % 2 ? 'awn2' : 'awn', x + i * .0767, .03, .0767, .07)) + R('wd', x, .74, .46, .04) }) + lines;
+    case 'desvan': return wallFloor(.7, 'wl', 'fl') + `<path class="wdd" d="M0 0H${X(.3)}L0 ${Y(.35)}zM${RW} 0H${X(.7)}L${RW} ${Y(.35)}z"/>` +
+      `<circle class="wdl" cx="${X(.5)}" cy="${Y(.23)}" r="${n1(RH * .17)}"/><circle class="sky" cx="${X(.5)}" cy="${Y(.23)}" r="${n1(RH * .14)}"/><path class="bar" d="M${X(.5)} ${Y(.09)}V${Y(.37)}M${X(.43)} ${Y(.23)}H${X(.57)}"/>` +
+      rep(8, i => `<path class="gr" d="M0 ${Y(.73 + i * .035)}H${RW}"/>`) + R('wd', .39, .56, .22, .15, 1) + R('wdd', .39, .61, .22, .02) + `<circle class="gd" cx="${X(.5)}" cy="${Y(.645)}" r="1"/>` +
+      R('wdd', .04, .3, .015, .4) + R('wdd', .345, .3, .015, .4) + R('wdd', .64, .3, .015, .4) + R('wdd', .945, .3, .015, .4) + lines;
+    case 'picnic': return R('sky ns', 0, 0, 1, .55) + `<circle class="sun ns" cx="${X(.88)}" cy="${Y(.13)}" r="${n1(RH * .08)}"/>` +
+      `<path class="hill ns" d="M0 ${Y(.48)}Q${X(.3)} ${Y(.36)} ${X(.6)} ${Y(.47)}T${RW} ${Y(.42)}V${Y(.6)}H0z"/>` + R('grass ns', 0, .52, 1, .48) +
+      `<circle class="hill" cx="${X(.8)}" cy="${Y(.3)}" r="${n1(RH * .16)}"/>` + R('wdd', .79, .4, .02, .14) +
+      R('awn', .2, .62, .6, .3, 1.5) + rep(5, i => R('awn2', .2 + i * .12 + .03, .62, .06, .3)) +
+      rep(24, i => `<path class="gr2" d="M${X((i * 37 % 100) / 100)} ${Y(.56 + (i * 53 % 42) / 100)}l.6-2 .6 2"/>`);
     default: return wallFloor(.76, 'wl', 'fl') + rep(12, i => `<circle class="wl2 ns" cx="${X(i / 12 + .04)}" cy="${Y(.2 + (i % 3) * .18)}" r="1.2"/>`) + rep(8, i => `<path class="gr" d="M0 ${Y(.8 + i * .03)}H${RW}"/>`) +
       R('wd', .29, .32, .42, .26, 2) + R('cr', .3, .5, .4, .16, 1.5) + R('fb', .3, .56, .4, .14, 1.5) + R('fb2', .34, .45, .12, .07, 1.5) + R('fb2', .54, .45, .12, .07, 1.5) +
       R('wd', .74, .55, .23, .2, .8) + `<path class="gr" d="M${X(.75)} ${Y(.65)}H${X(.96)}"/>` + R('wd', .04, .6, .22, .16, .8) + lines;
@@ -127,7 +136,9 @@ function draw() {
     `<g class="scn" clip-path="url(#dv-clip)">${sideSVG(side, bg)}<rect class="dim ns" width="${VW}" height="${VH}"/></g><rect class="edge" width="${VW}" height="${VH}" rx="6"/></g>`).join('');
   panEls = [...svgEl.querySelectorAll('.pan')]; lampEls = [...svgEl.querySelectorAll('.lamp')]; markEls = [...svgEl.querySelectorAll('.marks')];
 }
-const redrawMarks = () => markEls.forEach(m => m.innerHTML = marksSVG());
+// la cruz del fallo y el «pop» del acierto se pintan una sola vez: si otra cosa repinta las marcas (la pista), no vuelven
+let lastMarks = '';
+const redrawMarks = () => { lastMarks = marksSVG(); markEls.forEach(m => m.innerHTML = lastMarks); missAt = null; lastFound = -1 };
 const setPan = (x, y) => { pan = [Math.max(0, Math.min(st.RW - VW, x)), Math.max(0, Math.min(st.RH - VH, y))]; panEls.forEach(g => g.setAttribute('transform', `translate(${n1(-pan[0])} ${n1(-pan[1])})`)) };
 const setLamp = (x, y) => { lamp = [x, y]; lampEls.forEach(g => g.setAttribute('transform', `translate(${n1(x)} ${n1(y)})`)) };
 function measure() { const b = svgEl.getBoundingClientRect(); L = layout(b.width || 360, b.height || 520); return b }
@@ -156,13 +167,13 @@ function tapScene(p) {
   const i = tap(st, p.side, p.x, p.y);
   if (i === -2) return S.sfx('soft');
   if (i >= 0) {
-    found++; lastFound = i; if (hinted === i) hinted = -1; missAt = null; redrawMarks(); S.stat('found'); S.sfx('pop'); S.buzz(10); hud();
+    found++; lastFound = i; if (hinted === i) hinted = -1; redrawMarks(); S.stat('found'); S.sfx('pop'); S.buzz(10); hud();
     if (won(st)) { stop(); const stars = !hintsUsed && misses <= 1 ? 3 : hintsUsed <= 1 && misses <= 3 ? 2 : 1;
       if (!hintsUsed && !misses) S.stat('clean');
-      S.end(true, { stars, sub: misses ? `${misses} ${misses === 1 ? 'fallo' : 'fallos'}${hintsUsed ? `, ${hintsUsed} ${hintsUsed === 1 ? 'pista' : 'pistas'}` : ''}.` : hintsUsed ? `Con ${hintsUsed} ${hintsUsed === 1 ? 'pista' : 'pistas'}.` : '¡Sin un solo fallo!' }) }
+      S.end(true, { stars, sub: misses ? `${misses} ${misses === 1 ? 'fallo' : 'fallos'}${hintsUsed ? `, ${hintsUsed} ${hintsUsed === 1 ? 'pista' : 'pistas'}` : ''}.` : hintsUsed ? `Con ${hintsUsed} ${hintsUsed === 1 ? 'pista' : 'pistas'}.` : CLEAN[st.spec.d % CLEAN.length] }) }
     return }
   misses++; missAt = [mx, my]; redrawMarks(); S.sfx('bump'); S.buzz([20, 30, 20]); S.shake();
-  if (st.spec.lives) { lives--; hud(true); if (lives <= 0) { stop(); S.end(false, { why: 'lives', sub: 'Mira con calma: las diferencias no se escapan.' }) } }
+  if (st.spec.lives) { lives--; hud(true); if (lives <= 0) { stop(); S.end(false, { why: 'lives', sub: 'Toca solo cuando veas qué cambia. Si te atascas, pulsa Pista.' }) } }
   else { secs = Math.max(1, secs - st.spec.pen); hud(); S.tip(`Ahí no había nada: −${st.spec.pen} segundos.`) }
 }
 function hint() {
@@ -174,6 +185,7 @@ function hint() {
   redrawMarks(); S.sfx('spin'); hud(); S.tip('Mira dentro del círculo que parpadea.');
 }
 let LAMP_R = 26, lastFound = -1;
+const CLEAN = ['¡Sin un solo fallo!', '¡Ni un fallo! Qué buen ojo.', 'Lupe aplaude: ni un fallo.', '¡Todo a la primera!', 'Ni Trueque se lo esperaba: sin fallos.'];
 function listen() {
   svgEl.addEventListener('pointerdown', e => { refit(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: pan.slice(), moved: false }; try { svgEl.setPointerCapture(e.pointerId) } catch (_) {} });
   svgEl.addEventListener('pointermove', e => {
@@ -209,20 +221,20 @@ return {
   ],
   introSprite: c => `<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" fill="#fff" stroke="${c}" stroke-width="4"/><path d="M25 25l9 9" stroke="${c}" stroke-width="5" stroke-linecap="round"/><circle cx="13" cy="13" r="3" fill="${c}" opacity=".4"/></svg>`,
   build(ctx) {
-    stop(); st = makeLevel(ctx.level, ctx.mode, ctx.seed);
-    found = 0; misses = 0; hintsUsed = 0; hinted = -1; missAt = null; drag = null;
+    stop(); st = makeLevel(ctx.level, ctx.mode, ctx.seed, ctx.daily);
+    found = 0; misses = 0; hintsUsed = 0; hinted = -1; missAt = null; lastFound = -1; lastMarks = ''; drag = null;
     hintsLeft = ctx.daily ? 2 : st.spec.hints; lives = st.spec.lives; secs = st.seconds;
     LAMP_R = 26; // estilo en línea: las reglas de .scn no deben cambiarle el trazo
     LAMP = `<circle r="${LAMP_R + 400}" style="fill:none;stroke:#05081A;stroke-opacity:.94;stroke-width:800"/><circle r="${LAMP_R}" style="fill:url(#dl-soft);stroke:none"/>`;
     ctx.el.innerHTML = '<svg id="pair" role="img" aria-label="Dos dibujos casi iguales"></svg>'; svgEl = ctx.el.firstChild;
     measure(); pan = [(st.RW - VW) / 2, (st.RH - VH) / 2]; lamp = [VW / 2, VH / 2];
     draw(); listen(); hud(); timer = setInterval(tick, 1000);
-    const w = st.spec.w, tip = st.night ? 'Es de noche: toca o arrastra para mover la linterna.' : st.pan ? 'El dibujo es más grande: arrástralo para ver el resto.' : st.mirror ? 'El dibujo de abajo está en espejo.' : '';
+    const w = st.spec.w, tip = st.night ? 'Es de noche: toca o arrastra para mover la linterna.' : st.pan ? 'El dibujo es más grande: arrástralo para ver el resto y toca sin arrastrar para responder.' : st.mirror ? 'El dibujo de abajo está en espejo.' : '';
     return { tip: w >= 9 && tip ? tip : undefined };
   },
   action: hint,
   skin(k) { ring = k.colors; if (svgEl) { svgEl.style.setProperty('--ring', ring[0]); svgEl.style.setProperty('--hint', ring[1]) } },
   leave() { stop(); drag = null },
-  dbg: () => ({ st, L, pan, lamp, found, misses, lives, secs, hintsLeft, art: ART.length, LAMP_R }),
+  dbg: () => ({ st, L, pan, lamp, found, misses, lives, secs, hintsLeft, art: ART.length, LAMP_R, lastMarks }),
 };
 })();

@@ -1,4 +1,4 @@
-// Motor de Las Siete Diferencias: escenas, diferencias, toques y curva de dificultad, sin DOM (node test.js).
+// Motor de Ojo de Lince: escenas, diferencias, toques y curva de dificultad, sin DOM (node test.js).
 // Una escena es una lista de objetos { k (clase), x, y (centro), s (lado de su caja), shelf (y de la balda o null), col [h,s,l], rot, flip }
 // en unidades de escena (la ventana mide VW×VH; con zoom la escena mide más y se mueve). Cada diferencia cambia un objeto en
 // uno de los dos dibujos (side 0 = arriba, 1 = abajo) y tiene un círculo de toque (cx, cy, r) que vale en los dos.
@@ -30,6 +30,10 @@ const THEMES = [
     lines: [[.03, .26, .47], [.53, .26, .97], [.03, .5, .47], [.53, .5, .97], [.03, .74, .47], [.53, .74, .97]], areas: [[.03, .78, .94, .2, Ks('cesta cubo bolso')]] },
   { id: 'dormitorio', name: 'el dormitorio', kinds: Ks('osito despertador libro zapatilla gafas ovillo móvil carta regalo bolso sombrero bufanda vela cuadro peonza dado cartera radio taza'),
     lines: [[.04, .3, .4], [.74, .32, .97], [.74, .55, .97], [.3, .55, .7], [.04, .6, .26]], areas: [[.45, .05, .25, .25, Ks('cuadro despertador')], [.03, .76, .94, .22]] },
+  { id: 'desvan', name: 'el desván', kinds: Ks('regalo osito libro despertador vela radio paraguas sombrero bufanda ovillo dado peonza pelota barco zapatilla cesta llave tarro botella cartera tijeras'),
+    lines: [[.04, .3, .36], [.64, .3, .96], [.04, .52, .36], [.64, .52, .96], [.39, .56, .61]], areas: [[.41, .06, .18, .26, Ks('cuadro despertador')], [.03, .71, .94, .27]] },
+  { id: 'picnic', name: 'el picnic', kinds: Ks('manzana pera uvas queso sandía cesta taza tetera limón zanahoria helado botella tarro sombrero gafas libro pelota flor seta caracol zapatilla'),
+    lines: [], areas: [[.06, .04, .55, .16, Ks('mariposa pájaro')], [.2, .62, .6, .3, Ks('manzana pera uvas queso sandía taza tetera limón tarro botella helado cesta')], [.03, .56, .94, .42]] },
 ];
 const HUES = [0, 18, 36, 52, 95, 140, 175, 200, 220, 255, 285, 320];
 function hsl2rgb([h, s, l]) { s /= 100; l /= 100; const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) }; return [f(0), f(8), f(4)] }
@@ -43,10 +47,13 @@ function makeScene(p, r) {
   const th = THEMES[p.theme], RW = p.pan ? VW * 1.5 : VW, RH = p.pan ? VH * 1.5 : VH;
   const spots = [...th.lines.map(([a, y, b]) => ({ line: 1, x: a * RW, y: y * RH, w: (b - a) * RW, wt: (b - a) * 3 })),
     ...th.areas.map(([x, y, w, h, k]) => ({ x: x * RW, y: y * RH, w: w * RW, h: h * RH, k, wt: w * h * 6 }))];
+  // cada visita a la escena usa solo parte de sus clases (con alguna asimétrica para los espejados), para que no se vea igual
+  const mix = th.kinds.map(k => [r(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]), some = mix.slice(0, Math.max(9, Math.ceil(mix.length * .6)));
+  mix.slice(some.length).filter(k => KINDS[k].asym).slice(0, Math.max(0, 4 - some.filter(k => KINDS[k].asym).length)).forEach(k => some.push(k));
   const tot = spots.reduce((a, s) => a + s.wt, 0), objs = [];
   for (let t = 0; t < 4000 && objs.length < p.nObj; t++) {
     let q = r() * tot, sp = spots[0]; for (const s of spots) { q -= s.wt; if (q <= 0) { sp = s; break } }
-    const kinds = sp.k || th.kinds, k = kinds[Math.floor(r() * kinds.length)], s = p.smin + r() * (p.smax - p.smin);
+    const kinds = sp.k || some, k = kinds[Math.floor(r() * kinds.length)], s = p.smin + r() * (p.smax - p.smin);
     if ((sp.line ? sp.w : Math.min(sp.w, sp.h)) < s) continue;
     const x = sp.x + s / 2 + r() * (sp.w - s), y = sp.line ? sp.y - s / 2 : sp.y + s / 2 + r() * (sp.h - s);
     const o = { k, x, y, s, sp: spots.indexOf(sp), shelf: sp.line ? sp.y : null, col: [HUES[Math.floor(r() * HUES.length)], 58 + Math.floor(r() * 18), 50 + Math.floor(r() * 12)], rot: 0, flip: r() < .5 };
@@ -151,8 +158,11 @@ function levelSpec(l, mode = 'facil') {
     subtle: Math.min(1, d / 300), soft: has('soft'), blink: has('blink') ? (w === 4 ? 2 : 1) : 0,
     hints: M.hints, lives: M.lives, pen: M.pen, sec: Math.round(15 + n * M.per * (1 + (pan || view === 'night' ? .35 : 0) + (d > 200 ? .15 : 0))) };
 }
-function makeLevel(l, mode, seed) {
+// reto diario (semilla AAAAMMDD): cada día una escena distinta, en orden
+const dayNum = s => Math.round(Date.UTC(Math.floor(s / 10000), Math.floor(s / 100) % 100 - 1, s % 100) / 864e5);
+function makeLevel(l, mode, seed, daily) {
   let p = levelSpec(l, mode);
+  if (daily) p = { ...p, theme: dayNum(seed) % THEMES.length };
   for (let t = 0; ; t++) {
     // si no sale, se relaja: una diferencia menos (nunca menos de 5) y sin obligatorias
     if (t && t % 25 === 0) p = { ...p, n: Math.max(5, p.n - 1), must: t >= 50 ? [] : p.must.slice(0, 1), smin: Math.max(8.5, p.smin - .5) };
@@ -163,4 +173,4 @@ function makeLevel(l, mode, seed) {
     return { ...sc, diffs, byObj, spec: p, mirror: p.mirror, night: p.night, pan: p.pan, seconds: p.sec };
   }
 }
-if (typeof module !== 'undefined') module.exports = { rng, KINDS, THEMES, VW, VH, RMIN, DMIN, box, hits, inside, colorDist, makeScene, makeDiffs, render, locate, hitAt, tap, layout, pick, toPx, GAP, won, levelSpec, makeLevel, WORLD_LEN, MECH_AT, MODE_TUNE };
+if (typeof module !== 'undefined') module.exports = { dayNum, rng, KINDS, THEMES, VW, VH, RMIN, DMIN, box, hits, inside, colorDist, makeScene, makeDiffs, render, locate, hitAt, tap, layout, pick, toPx, GAP, won, levelSpec, makeLevel, WORLD_LEN, MECH_AT, MODE_TUNE };
