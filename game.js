@@ -187,7 +187,7 @@ function listen() {
 }
 
 return {
-  key: 'diferencias', title: 'Las Siete Diferencias', logo: 'Las Siete<br>Diferencias', tagline: 'Dos dibujos casi iguales. ¿Ves lo que cambia?',
+  key: 'diferencias', title: 'Ojo de Lince', logo: 'Ojo de<br>Lince', tagline: 'Dos dibujos casi iguales. ¿Ves lo que cambia?',
   worldLen: WORLD_LEN, dailyLevel: 140, firstTip: 'Los dos dibujos son casi iguales: toca lo que cambie, en cualquiera de los dos.',
   modeInfo: { facil: '3 pistas · fallo −5 s', medio: '2 pistas · 5 vidas', dificil: '1 pista · 3 vidas' },
   actionLabel: 'Pista', actionIcon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/><path d="M11 8v3l2 1.5"/>',
